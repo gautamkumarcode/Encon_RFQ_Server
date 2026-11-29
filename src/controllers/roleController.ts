@@ -118,6 +118,9 @@ export const createRole = async (req: AuthenticatedRequest, res: Response) => {
     }
 
     const uppercaseName = name.trim().toUpperCase().replace(/\s+/g, '_');
+    if (uppercaseName === 'CO') {
+      return res.status(400).json({ success: false, message: 'CO has been merged into CEO. Use the CEO role instead.' });
+    }
     const existing = await Role.findOne({ name: uppercaseName });
     if (existing) {
       return res.status(400).json({ success: false, message: `Role "${uppercaseName}" already exists` });

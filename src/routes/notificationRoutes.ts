@@ -12,6 +12,6 @@ router.use(authenticateToken);
 
 router.get('/', getNotifications);
 router.patch('/:id/read', markNotificationRead);
-router.post('/announcement', requireRoles(['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD']), createAnnouncement);
+router.post('/announcement', requireRoles(['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD']), createAnnouncement);
 
 export default router;

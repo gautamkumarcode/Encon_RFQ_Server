@@ -42,7 +42,7 @@ export const ALL_CAPABILITY_ACTIONS: CapabilityAction[] = ['READ', 'WRITE', 'DEL
 export const capabilityKey = (module: string, action: CapabilityAction): string =>
   `${module}:${action}`;
 
-const LEADERSHIP = ['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD'];
+const LEADERSHIP = ['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD'];
 const FULL_RFQ_VIEW_ROLES = ['ADMIN', 'CEO', 'SALES_MARKETING'];
 export const RFQ_DRIVE_ROLES = [
   'ADMIN',
@@ -51,11 +51,11 @@ export const RFQ_DRIVE_ROLES = [
   'TECHNICAL_PERSON',
 ];
 /** Anyone the old canEdit/canChangeStatus checks let edit an RFQ. */
-const ALL_RFK_USERS = ['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD', 'SALES_MARKETING', 'TECHNICAL_PERSON'];
+const ALL_RFK_USERS = ['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD', 'SALES_MARKETING', 'TECHNICAL_PERSON'];
 const ADMIN_ONLY = ['ADMIN'];
 /** Every staff role - used for self-service rights like clocking in. */
-// CEO and HR are staff roles too, so their people can use self-service features.
-const ALL_STAFF = [...ALL_RFK_USERS, 'CEO', 'HR'];
+// ALL_RFK_USERS already includes CEO; HR is the additional staff role.
+const ALL_STAFF = [...ALL_RFK_USERS, 'HR'];
 
 export const RFQ_CAPABILITIES: CapabilityDef[] = [
   {
@@ -232,9 +232,9 @@ export const RFQ_CAPABILITIES: CapabilityDef[] = [
     group: 'RFQ · Costing & Offers',
     description: 'Grant the final managerial sign-off on an enquiry.',
     actions: ['READ', 'WRITE'],
-    // canFinalApproveRfq() today allows ADMIN/CO/GM only — PRODUCTION_HEAD verifies
+    // canFinalApproveRfq() today allows ADMIN/CEO/GM only — PRODUCTION_HEAD verifies
     // and recommends but cannot grant the final approval.
-    legacyGrantTo: ['ADMIN', 'CO', 'GM'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'GM'],
   },
   {
     module: 'RFQ_OFFERS',
@@ -276,7 +276,7 @@ export const SYSTEM_CAPABILITIES: CapabilityDef[] = [
     actions: ['READ'],
     // The dashboard route is open to every signed-in user today, so this grant only
     // describes intent — it is not yet enforced anywhere.
-    legacyGrantTo: ['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD', 'SALES_MARKETING', 'HR'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD', 'SALES_MARKETING', 'HR'],
   },
   {
     module: 'ANALYTICS',
@@ -324,7 +324,7 @@ export const SYSTEM_CAPABILITIES: CapabilityDef[] = [
     group: 'System · Messaging',
     description: 'Send system-wide announcement notifications.',
     actions: ['READ', 'WRITE'],
-    // createAnnouncement allows ADMIN/CO/GM/PRODUCTION_HEAD by role today.
+    // createAnnouncement allows ADMIN/CEO/GM/PRODUCTION_HEAD by role today.
     legacyGrantTo: LEADERSHIP,
   },
 ];
@@ -337,7 +337,7 @@ export const ORDER_CLIENT_CAPABILITIES: CapabilityDef[] = [
     description: 'View the order register. WRITE creates and edits orders, plus Excel import and export.',
     actions: ['READ', 'WRITE', 'DELETE'],
     // Matches ORDER_CLIENT_ROLES so switching the routes over changes nothing.
-    legacyGrantTo: ['ADMIN', 'CO'],
+    legacyGrantTo: ['ADMIN', 'CEO'],
   },
   {
     module: 'ORDER_PAYMENT',
@@ -345,7 +345,7 @@ export const ORDER_CLIENT_CAPABILITIES: CapabilityDef[] = [
     group: 'Orders & Clients',
     description: 'Record and amend payments received, misc payments and other charges against an order.',
     actions: ['READ', 'WRITE'],
-    legacyGrantTo: ['ADMIN', 'CO'],
+    legacyGrantTo: ['ADMIN', 'CEO'],
   },
   {
     module: 'CLIENT_MGMT',
@@ -353,7 +353,7 @@ export const ORDER_CLIENT_CAPABILITIES: CapabilityDef[] = [
     group: 'Orders & Clients',
     description: 'View the client directory. WRITE adds or edits client records and addresses.',
     actions: ['READ', 'WRITE', 'DELETE'],
-    legacyGrantTo: ['ADMIN', 'CO'],
+    legacyGrantTo: ['ADMIN', 'CEO'],
   },
 ];
 
@@ -378,7 +378,7 @@ export const HR_CAPABILITIES: CapabilityDef[] = [
     group: 'HR · People',
     description: 'Create and manage branch offices, their location, geofence radius and working-hour rules.',
     actions: ['READ', 'WRITE', 'DELETE'],
-    legacyGrantTo: ['ADMIN', 'CO', 'HR'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'HR'],
   },
   {
     module: 'HR_EMPLOYEES',
@@ -386,7 +386,7 @@ export const HR_CAPABILITIES: CapabilityDef[] = [
     group: 'HR · People',
     description: 'Manage employee records - assign a branch, designation, join date and employment type.',
     actions: ['READ', 'WRITE', 'DELETE'],
-    legacyGrantTo: ['ADMIN', 'CO', 'HR'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'HR'],
   },
   {
     module: 'HR_ATTENDANCE',
@@ -394,7 +394,7 @@ export const HR_CAPABILITIES: CapabilityDef[] = [
     group: 'HR · Attendance',
     description: 'View every employee\'s attendance, and edit or regularize punches. Self clock-in is a separate right.',
     actions: ['READ', 'WRITE', 'DELETE'],
-    legacyGrantTo: ['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD', 'HR'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD', 'HR'],
   },
   {
     module: 'HR_HOLIDAYS',
@@ -402,7 +402,7 @@ export const HR_CAPABILITIES: CapabilityDef[] = [
     group: 'HR · Attendance',
     description: 'Maintain the company / branch holiday list shown in the attendance calendars.',
     actions: ['READ', 'WRITE', 'DELETE'],
-    legacyGrantTo: ['ADMIN', 'CO', 'GM', 'PRODUCTION_HEAD', 'HR'],
+    legacyGrantTo: ['ADMIN', 'CEO', 'GM', 'PRODUCTION_HEAD', 'HR'],
   },
   {
     module: 'ATTENDANCE_CLOCK',
@@ -478,7 +478,7 @@ export function grantsByRole(): Record<string, string[]> {
  * 1. RFQ_REVIEW — canReviewRfq() also matched any role name containing TECH, DESIGN,
  *    REVIEW, APPROV or VERIF, so TECHNICAL_PERSON could review. Not granted.
  * 2. RFQ_ENTRY_DELETE / RFQ_BULK_DELETE — isAdmin() is not admin-only either: it lets
- *    CO, GM, PRODUCTION_HEAD and any SALES/MARKETING/SELLER name through, and it also
+ *    CEO, GM, PRODUCTION_HEAD and any SALES/MARKETING/SELLER name through, and it also
  *    accepts the invented keys RFQ:DELETE and USER_MGMT:MANAGE (USER_MGMT:MANAGE means
  *    a user-manager could delete RFQ records). Kept as-is in legacyGrantTo so nobody
  *    loses access on switch-over, but worth narrowing once the matrix is live.

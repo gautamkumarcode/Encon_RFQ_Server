@@ -10,6 +10,7 @@
 		"dev": "npx ts-node-dev --respawn --transpile-only src/server.ts",
 		"seed": "ts-node src/scripts/seed.ts",
 		"rbac:sync": "ts-node src/scripts/rbacSync.ts",
+		"role:merge-co-ceo": "ts-node src/scripts/mergeCoIntoCeo.ts",
 		"drive:reconcile": "ts-node src/scripts/reconcileDriveAccess.ts",
 		"drive:authorize": "ts-node src/scripts/authorizeDriveAccess.ts",
 		"parser:check": "ts-node src/services/inboxParser.check.ts",

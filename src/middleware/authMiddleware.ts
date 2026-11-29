@@ -8,7 +8,10 @@ export interface AuthenticatedRequest extends Request {
 }
 
 // Roles allowed to view/manage the Order in Hand book and the Clients master.
-export const ORDER_CLIENT_ROLES = ['ADMIN', 'CO'];
+export const ORDER_CLIENT_ROLES = ['ADMIN', 'CEO'];
+
+// Existing access tokens can still contain the retired role until they expire.
+const LEGACY_ROLE_ALIASES: Record<string, string> = { CO: 'CEO' };
 
 export function authenticateToken(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers['authorization'];
@@ -28,6 +31,8 @@ export function authenticateToken(req: AuthenticatedRequest, res: Response, next
 
   try {
     const decoded = verifyAccessToken(token);
+    const tokenRole = String(decoded.role || '').toUpperCase();
+    decoded.role = LEGACY_ROLE_ALIASES[tokenRole] || decoded.role;
     req.user = decoded;
     next();
   } catch (err) {

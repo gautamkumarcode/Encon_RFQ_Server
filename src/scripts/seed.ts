@@ -35,8 +35,7 @@ export async function seedDatabase() {
   // 1. Roles
   const rolesData = [
     { name: 'ADMIN', description: 'System Administrator with full access', isSystem: true },
-    { name: 'CEO', description: 'Chief Executive Officer (View All RFQs)', isSystem: true },
-    { name: 'CO', description: 'Commercial Officer (Full RFQ Access)', isSystem: true },
+    { name: 'CEO', description: 'Chief Executive Officer (Full RFQ & Leadership Access)', isSystem: true },
     { name: 'GM', description: 'General Manager (Full RFQ Access)', isSystem: true },
     { name: 'PRODUCTION_HEAD', description: 'Production Head (Full RFQ Access)', isSystem: true },
     { name: 'SALES_MARKETING', description: 'Sales & Marketing Specialist (Create/Edit RFQs, No Review)', isSystem: true },
@@ -74,7 +73,7 @@ export async function seedDatabase() {
   console.log(`✅ Created ${permIdByKey.size} permission rows from the capability catalogue`);
 
   // 3. Role grants — an exact per-role set, never a blanket "all permissions".
-  // The previous version handed ADMIN, CO, GM and PRODUCTION_HEAD every row, which
+  // The previous version handed ADMIN, CEO, GM and PRODUCTION_HEAD every row, which
   // made the matrix unenforceable for them and silently granted any capability added
   // later. legacyGrantTo in the catalogue encodes what each role actually could do.
   for (const [roleName, keys] of Object.entries(grantsByRole())) {

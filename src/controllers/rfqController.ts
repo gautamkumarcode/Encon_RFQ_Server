@@ -11,6 +11,7 @@ import { Attachment } from "../models/Attachment";
 import { Enquiry } from "../models/Enquiry";
 import { Notification } from "../models/Notification";
 import { RolePermission } from "../models/Permission";
+import { Role } from "../models/Role";
 import { User } from "../models/User";
 import {
 	sendAssignmentEmail,
@@ -342,10 +343,10 @@ const CLOSED_STATUSES = new Set([
 const STANDARD_TAT_DAYS = 30;
 
 const FULL_ACCESS_ROLES = new Set(["ADMIN", "CEO", "SALES_MARKETING"]);
-const CAN_REVIEW_ROLES = new Set(["ADMIN", "CO", "GM", "PRODUCTION_HEAD"]);
+const CAN_REVIEW_ROLES = new Set(["ADMIN", "CEO", "GM", "PRODUCTION_HEAD"]);
 const CAN_EDIT_ROLES = new Set([
 	"ADMIN",
-	"CO",
+	"CEO",
 	"GM",
 	"PRODUCTION_HEAD",
 	"SALES_MARKETING",
@@ -372,7 +373,7 @@ export function canSeeFullRfqList(user?: any): boolean {
 		return true;
 	}
 
-	// CO, GM, PRODUCTION_HEAD, TECHNICAL_PERSON, ENGINEERS, etc. see assigned RFQs + Under Review RFQs
+	// CEO, GM, PRODUCTION_HEAD, TECHNICAL_PERSON, ENGINEERS, etc. see assigned RFQs + Under Review RFQs
 	return false;
 }
 
@@ -385,7 +386,7 @@ export function canReviewRfq(user?: any): boolean {
 		""
 	).toUpperCase();
 
-	if (roleName === "ADMIN" || roleName === "CO" || roleName === "GM")
+	if (roleName === "ADMIN" || roleName === "CEO" || roleName === "GM")
 		return true;
 
 	if (Array.isArray(user.permissions)) {
@@ -427,7 +428,7 @@ export function canFinalApproveRfq(user?: any): boolean {
 		user.role ||
 		""
 	).toUpperCase();
-	if (roleName === "ADMIN" || roleName === "CO" || roleName === "GM")
+	if (roleName === "ADMIN" || roleName === "CEO" || roleName === "GM")
 		return true;
 
 	if (Array.isArray(user.permissions)) {
@@ -454,7 +455,7 @@ export function canEditRfq(user?: any): boolean {
 		""
 	).toUpperCase();
 
-	if (roleName === "ADMIN" || roleName === "CO" || roleName === "GM")
+	if (roleName === "ADMIN" || roleName === "CEO" || roleName === "GM")
 		return true;
 
 	if (Array.isArray(user.permissions)) {
@@ -553,7 +554,7 @@ export function getUserRfqScopeWhere(userInfo?: any): any {
 		);
 	}
 
-	// For CO, GM, PRODUCTION_HEAD, and Reviewer roles: also include RFQs that are currently "Under review"
+	// For CEO, GM, PRODUCTION_HEAD, and Reviewer roles: also include RFQs that are currently "Under review"
 	const roleName = (
 		userInfo.roleName ||
 		userInfo.role?.name ||
@@ -564,7 +565,7 @@ export function getUserRfqScopeWhere(userInfo?: any): any {
 		.trim();
 
 	const isReviewerRole =
-		roleName === "CO" ||
+		roleName === "CEO" ||
 		roleName === "GM" ||
 		roleName === "PRODUCTION_HEAD" ||
 		roleName.includes("MANAGER") ||
@@ -592,7 +593,7 @@ export function isAdmin(user: any): boolean {
 		""
 	).toUpperCase();
 
-	if (roleName === "ADMIN" || roleName === "CO" || roleName === "GM")
+	if (roleName === "ADMIN" || roleName === "CEO" || roleName === "GM")
 		return true;
 
 	if (Array.isArray(user.permissions)) {
@@ -630,7 +631,7 @@ export function canChangeStatus(user: any): boolean {
 	).toUpperCase();
 	if (
 		roleName === "ADMIN" ||
-		roleName === "CO" ||
+		roleName === "CEO" ||
 		roleName === "GM" ||
 		roleName === "PRODUCTION_HEAD" ||
 		roleName === "SALES_MARKETING"
@@ -655,7 +656,7 @@ export function canChangeAssignment(user: any): boolean {
 	).toUpperCase();
 	if (
 		roleName === "ADMIN" ||
-		roleName === "CO" ||
+		roleName === "CEO" ||
 		roleName === "GM" ||
 		roleName === "PRODUCTION_HEAD" ||
 		roleName === "SALES_MARKETING" ||
@@ -1659,9 +1660,13 @@ export const sendForReview = async (
 
 		// Trigger Review Notification Emails asynchronously
 		try {
+			const reviewerRoles: any[] = await Role.find({
+				name: { $in: ["ADMIN", "CEO", "GM", "PRODUCTION_HEAD"] },
+			}).select('_id').lean();
 			const reviewerUsers: any[] = await User.find({
-				role: { $in: ["ADMIN", "CO", "GM", "PRODUCTION_HEAD"] },
-			}).lean();
+				roleId: { $in: reviewerRoles.map((role) => role._id) },
+				status: 'ACTIVE',
+			}).select('email').lean();
 
 			const reviewerEmails = new Set<string>();
 			reviewerUsers.forEach((u) => {
@@ -1819,7 +1824,7 @@ export const approveReview = async (
 				.json({ success: false, message: "Enquiry not found" });
 
 		// ── REQUEST CHANGES / REJECT ──────────────────────────────────────────
-		// Any reviewer (GM, CO, Production, Admin) can reject or request changes.
+		// Any reviewer (GM, CEO, Production, Admin) can reject or request changes.
 		// Status is reset back to "Open" so the sales/tech team can revise.
 		if (statusAction === "REQUEST_CHANGES") {
 			if (!canReviewRfq(userInfo || req.user)) {
@@ -3149,7 +3154,7 @@ const generateOfferGeneratorSsoToken = (
 		"dev-insecure-secret-change-me"
 	).trim();
 	const exp = Math.floor(Date.now() / 1000) + 12 * 60 * 60; // 12 hours
-	const userRole = ["ADMIN", "CO", "GM"].includes(
+	const userRole = ["ADMIN", "CEO", "GM"].includes(
 		(roleName || "").toUpperCase(),
 	)
 		? "admin"
