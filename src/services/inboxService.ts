@@ -973,10 +973,23 @@ export function resolveSender(
 
 export function extractTenderRef(text: string): string {
 	if (!text) return "";
-	const match = text.match(
-		/(?:GEM\/\d{4}\/[A-Z]\/\d+|Tender\s*(?:No\.?|Ref\.?)?\s*[:\s]?\s*([A-Za-z0-9\/-]+)|RFQ[-_]?\d{4}[-_]?\d+)/i,
+	// 1. Prioritize explicit GeM bid numbers (e.g. GEM/2026/B/8341935)
+	const gemMatch = text.match(/\bGEM\/\d{4}\/[A-Z]\/\d+\b/i);
+	if (gemMatch) return gemMatch[0].trim().toLowerCase();
+
+	// 2. Explicit RFQ references with digits (e.g. RFQ-2026-001)
+	const rfqMatch = text.match(/\bRFQ[-_]?\d{4}[-_]?\d+\b/i);
+	if (rfqMatch) return rfqMatch[0].trim().toLowerCase();
+
+	// 3. Explicit Tender No / Ref with at least one digit so phrases like "Tender Enquiry" don't match
+	const tenderMatch = text.match(
+		/\bTender\s*(?:No\.?|Ref\.?|Reference|ID)\s*[:.#-]?\s*([A-Za-z0-9\/_-]*\d[A-Za-z0-9\/_-]*)/i,
 	);
-	return match ? match[0].trim().toLowerCase() : "";
+	if (tenderMatch && tenderMatch[1] && tenderMatch[1].length >= 4) {
+		return tenderMatch[1].trim().toLowerCase();
+	}
+
+	return "";
 }
 
 export function isRfq(subject: string, body: string): boolean {
