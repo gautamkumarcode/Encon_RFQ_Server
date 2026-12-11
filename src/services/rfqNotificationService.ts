@@ -8,8 +8,10 @@ import { sendTatExpiredReminderEmail } from './emailService';
 const lastReminderSentMap = new Map<string, number>();
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
+// Toggle all TAT overdue reminder emails via env var (SEND_TAT_OVERDUE_EMAILS in .env, defaults to false)
 // Toggle sales-responsibility TAT reminder emails via env var (SEND_SALES_TAT_EMAILS in .env, defaults to false)
 // Read at call time, not module load, because dotenv.config() runs after imports in server.ts
+const isTatOverdueEmailsEnabled = () => process.env.SEND_TAT_OVERDUE_EMAILS === 'true';
 const isSalesTatEmailsEnabled = () => process.env.SEND_SALES_TAT_EMAILS === 'true';
 
 async function resolveEmailForAssignee(nameOrEmail?: string): Promise<string> {
@@ -66,19 +68,21 @@ export class RfqNotificationService {
 
             for (const recipient of recipients) {
               const assigneeName = e.technical || e.assignedTo || 'Team Lead';
-              await sendTatExpiredReminderEmail({
-                toEmail: recipient,
-                assigneeName,
-                enquiry: {
-                  id: e._id.toString(),
-                  rfqId: e.rfqId,
-                  companyName: e.companyName || 'Customer Enquiry',
-                  itemDescription: e.itemDescription,
-                  tat: String(tat),
-                  daysOpen,
-                  status: e.status,
-                },
-              });
+              if (isTatOverdueEmailsEnabled()) {
+                await sendTatExpiredReminderEmail({
+                  toEmail: recipient,
+                  assigneeName,
+                  enquiry: {
+                    id: e._id.toString(),
+                    rfqId: e.rfqId,
+                    companyName: e.companyName || 'Customer Enquiry',
+                    itemDescription: e.itemDescription,
+                    tat: String(tat),
+                    daysOpen,
+                    status: e.status,
+                  },
+                });
+              }
 
               // Create in-app Notification
               const targetUser: any = await User.findOne({ email: recipient.toLowerCase() }).lean();
