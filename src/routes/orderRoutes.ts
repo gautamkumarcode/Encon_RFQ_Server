@@ -14,7 +14,10 @@ import {
 import { authenticateToken, requireRoles, ORDER_CLIENT_ROLES } from '../middleware/authMiddleware';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024, files: 10 },
+});
 
 router.use(authenticateToken);
 router.use(requireRoles(ORDER_CLIENT_ROLES));

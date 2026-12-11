@@ -14,10 +14,10 @@ const NotificationSchema = new Schema<INotification>({
   title: { type: String, required: true },
   message: { type: String, required: true },
   type: { type: String, default: 'SYSTEM' },
-  targetRoleId: { type: String, default: null },
-  targetUserId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
-  isRead: { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now },
+  targetRoleId: { type: String, default: null, index: true },
+  targetUserId: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+  isRead: { type: Boolean, default: false, index: true },
+  createdAt: { type: Date, default: Date.now, index: true },
 });
 
 export const Notification =

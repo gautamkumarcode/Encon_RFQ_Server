@@ -36,10 +36,13 @@ import {
 import { authenticateToken, requirePermission, requireRoles } from "../middleware/authMiddleware";
 import { RFQ_DRIVE_ROLES } from "../config/capabilities";
 
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+	storage: multer.memoryStorage(),
+	limits: { fileSize: 25 * 1024 * 1024, files: 10 },
+});
 const router = Router();
 
-// Public / Automation Token Middleware for Webhook API
+// Automation Token Middleware for Webhook API (fails closed to JWT auth if unset)
 const checkAutomationToken = (
 	req: Request,
 	res: Response,
@@ -50,9 +53,6 @@ const checkAutomationToken = (
 		process.env.AUTOMATION_WEBHOOK_TOKEN ||
 		""
 	).trim();
-	if (!expectedToken) {
-		return next();
-	}
 
 	const authHeader = req.headers.authorization || "";
 	let token = "";
@@ -62,7 +62,7 @@ const checkAutomationToken = (
 		token = String(req.headers["x-webhook-token"] || "").trim();
 	}
 
-	if (token === expectedToken) {
+	if (expectedToken && token && token === expectedToken) {
 		return next();
 	}
 
@@ -88,11 +88,11 @@ router.get(
 	getEnquiryListServiceApi,
 );
 
-// Public Attachment File Viewer / Downloader Route (Allows direct browser <img src> & tab downloads)
-router.get("/attachments/:attachmentId", getAttachmentFile);
-
 // Protected RFQ endpoints
 router.use(authenticateToken);
+
+// Authenticated Attachment File Viewer / Downloader Route
+router.get("/attachments/:attachmentId", getAttachmentFile);
 
 router.get("/", getEnquiries);
 router.post("/", createEnquiry);

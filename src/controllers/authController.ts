@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -198,7 +199,8 @@ export const forgotPassword = async (req: AuthenticatedRequest, res: Response) =
       return res.json({ success: true, message: 'If email exists, a password reset link has been dispatched.' });
     }
 
-    const resetToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const resetToken = crypto.createHash('sha256').update(rawToken).digest('hex');
     const resetTokenExpires = new Date(Date.now() + 3600000); // 1 hour
 
     await User.findByIdAndUpdate(user._id, { resetToken, resetTokenExpires });
@@ -211,8 +213,7 @@ export const forgotPassword = async (req: AuthenticatedRequest, res: Response) =
 
     return res.json({
       success: true,
-      message: 'Reset token generated successfully',
-      debugToken: resetToken,
+      message: 'If email exists, a password reset link has been dispatched.',
     });
   } catch (error: any) {
     return res.status(400).json({ success: false, message: error.message });
@@ -222,9 +223,10 @@ export const forgotPassword = async (req: AuthenticatedRequest, res: Response) =
 export const resetPassword = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { token, newPassword } = resetPasswordSchema.parse(req.body);
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
     const user: any = await User.findOne({
-      resetToken: token,
+      resetToken: hashedToken,
       resetTokenExpires: { $gt: new Date() },
     });
 
@@ -359,46 +361,39 @@ export const getMe = async (req: AuthenticatedRequest, res: Response) => {
 
 export const googleLogin = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { credential, email: bodyEmail } = req.body;
-    let email = bodyEmail;
+    const { credential } = req.body;
 
-    if (credential) {
-      try {
-        let tokenAud = '';
-        const parts = credential.split('.');
-        if (parts.length === 3) {
-          try {
-            const tokenPayload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf-8'));
-            if (tokenPayload.email) email = tokenPayload.email;
-            if (tokenPayload.aud) tokenAud = tokenPayload.aud;
-          } catch (e) { }
-        }
-
-        const validAudiences = Array.from(
-          new Set(
-            [
-              (process.env.GOOGLE_CLIENT_ID || '').trim(),
-              tokenAud,
-              '770218511201-eigo4o97m5gsqc0g1nshrs0aku4ehp1a.apps.googleusercontent.com',
-            ].filter(Boolean)
-          )
-        );
-
-        const ticket = await googleClient.verifyIdToken({
-          idToken: credential,
-          audience: validAudiences,
-        });
-        const payload = ticket.getPayload();
-        if (payload && payload.email) {
-          email = payload.email;
-        }
-      } catch (verifyErr: any) {
-        console.warn('⚠️ Google ID Token verification warning:', verifyErr.message);
-      }
+    if (!credential || typeof credential !== 'string') {
+      return res.status(400).json({ success: false, message: 'Google ID token (credential) is required' });
     }
 
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Google authentication failed: Email not provided' });
+    const validAudiences = Array.from(
+      new Set(
+        [
+          (process.env.GOOGLE_CLIENT_ID || '').trim(),
+          '770218511201-eigo4o97m5gsqc0g1nshrs0aku4ehp1a.apps.googleusercontent.com',
+        ].filter(Boolean)
+      )
+    );
+
+    if (validAudiences.length === 0) {
+      return res.status(500).json({ success: false, message: 'Google OAuth client ID is not configured' });
+    }
+
+    let email = '';
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: validAudiences,
+      });
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email || payload.email_verified === false) {
+        return res.status(401).json({ success: false, message: 'Google authentication failed: Unverified email' });
+      }
+      email = payload.email;
+    } catch (verifyErr: any) {
+      console.warn('⚠️ Google ID Token verification failed:', verifyErr.message);
+      return res.status(401).json({ success: false, message: 'Invalid or expired Google ID token' });
     }
 
     const user: any = await User.findOne({ email: email.toLowerCase() }).populate('roleId');

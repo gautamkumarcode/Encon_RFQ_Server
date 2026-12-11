@@ -642,6 +642,24 @@ export async function downloadFileFromDrive(fileId: string): Promise<Buffer | nu
   }
 }
 
+export async function deleteFileFromDrive(fileId: string): Promise<boolean> {
+  if (!fileId) return false;
+  try {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return false;
+
+    await axios.delete(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      params: { supportsAllDrives: true },
+    });
+    return true;
+  } catch (err: any) {
+    if (err.response?.status === 404) return true;
+    console.error('⚠️ Google Drive Delete Error:', err.response?.status || err.message);
+    return false;
+  }
+}
+
 /**
  * Find the Drive file id for an already-mirrored attachment, without uploading.
  * Resolves the RFQ folder -> subfolder for the enquiry and matches by name.

@@ -11,13 +11,13 @@ export interface IActivityLog extends Document {
 }
 
 const ActivityLogSchema = new Schema<IActivityLog>({
-  userId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+  userId: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   userEmail: { type: String, required: true },
-  action: { type: String, required: true },
+  action: { type: String, required: true, index: true },
   details: { type: String, default: null },
   ipAddress: { type: String, default: null },
   userAgent: { type: String, default: null },
-  createdAt: { type: Date, default: Date.now },
+  createdAt: { type: Date, default: Date.now, index: true },
 });
 
 export const ActivityLog =

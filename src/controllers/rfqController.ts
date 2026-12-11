@@ -21,6 +21,7 @@ import {
 	sendTechnicalFollowupAddedEmail,
 } from "../services/emailService";
 import {
+	deleteFileFromDrive,
 	downloadFileFromDrive,
 	ensureEnquiryDriveFolder,
 	mirrorAttachmentToDrive,
@@ -2194,7 +2195,10 @@ export const deleteAttachment = async (
 				.json({ success: false, message: "Invalid attachment ID" });
 		}
 
-		await Attachment.findByIdAndDelete(attId);
+		const deleted: any = await Attachment.findByIdAndDelete(attId).lean();
+		if (deleted?.driveFileId) {
+			deleteFileFromDrive(deleted.driveFileId).catch(() => {});
+		}
 		return res.json({
 			success: true,
 			message: "Attachment deleted successfully",
@@ -2224,13 +2228,24 @@ export const getAttachmentFile = async (
 		}
 
 		const sendInline = (buf: Buffer) => {
-			res.setHeader(
-				"Content-Type",
-				attachment.contentType || "application/octet-stream",
-			);
+			const rawCt = String(attachment.contentType || "application/octet-stream").toLowerCase();
+			const safeFilename = String(attachment.filename || "attachment").replace(/["\r\n]/g, "_");
+			const isDownload = req.query.dl === "1";
+			const safeInlineTypes = new Set([
+				"application/pdf",
+				"image/png",
+				"image/jpeg",
+				"image/jpg",
+				"image/gif",
+				"image/webp",
+				"text/plain",
+			]);
+			const disposition = !isDownload && safeInlineTypes.has(rawCt) ? "inline" : "attachment";
+			res.setHeader("X-Content-Type-Options", "nosniff");
+			res.setHeader("Content-Type", rawCt);
 			res.setHeader(
 				"Content-Disposition",
-				`inline; filename="${attachment.filename}"`,
+				`${disposition}; filename="${safeFilename}"`,
 			);
 			res.send(buf);
 		};

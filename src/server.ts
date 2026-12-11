@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
 import helmet from "helmet";
+import mongoose from "mongoose";
 
 import activityRoutes from "./routes/activityRoutes";
 import appRoutes from "./routes/appRoutes";
@@ -76,8 +77,8 @@ const corsOptions: cors.CorsOptions = {
 		) {
 			callback(null, true);
 		} else {
-			console.warn(`⚠️ CORS allowed origin fallback: ${origin}`);
-			callback(null, true);
+			console.warn(`🚫 CORS blocked origin: ${origin}`);
+			callback(new Error("Not allowed by CORS"));
 		}
 	},
 	credentials: true,
@@ -102,7 +103,7 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.get("/health", (req, res) => {
 	res.json({
 		status: "OK",
-		service: "Encon Command Center API Gateway",
+		service: "Encon Core API Gateway",
 		timestamp: new Date().toISOString(),
 	});
 });
@@ -142,8 +143,11 @@ app.use(
 );
 
 if (require.main === module || !process.env.VERCEL) {
-	app.listen(PORT, () => {
-		console.log(`🚀 Encon Command Center Server running on port ${PORT}`);
+	const intervals: NodeJS.Timeout[] = [];
+	const timeouts: NodeJS.Timeout[] = [];
+
+	const server = app.listen(PORT, () => {
+		console.log(`🚀 Encon Core Server running on port ${PORT}`);
 		console.log(`📡 Health Check: http://localhost:${PORT}/health`);
 
 		// Background Inbox Poller (matches Python IMAP_POLL_SECONDS)
@@ -152,21 +156,25 @@ if (require.main === module || !process.env.VERCEL) {
 			console.log(
 				`✉️ Email Inbox Poller active (syncing every ${pollSecs} seconds)`,
 			);
-			setInterval(() => {
-				InboxService.ingest().catch((err) =>
-					console.error("[Background Inbox Poller] Error:", err),
-				);
-			}, pollSecs * 1000);
+			intervals.push(
+				setInterval(() => {
+					InboxService.ingest().catch((err) =>
+						console.error("[Background Inbox Poller] Error:", err),
+					);
+				}, pollSecs * 1000),
+			);
 		}
 
 		// Background RFQ TAT Expiration & Overdue Notification Poller (runs every 1 hour)
-		setInterval(
-			() => {
-				RfqNotificationService.checkAndSendTatReminders().catch((err) =>
-					console.error("[Background TAT Notification Poller] Error:", err),
-				);
-			},
-			60 * 60 * 1000,
+		intervals.push(
+			setInterval(
+				() => {
+					RfqNotificationService.checkAndSendTatReminders().catch((err) =>
+						console.error("[Background TAT Notification Poller] Error:", err),
+					);
+				},
+				60 * 60 * 1000,
+			),
 		);
 
 		// Background Auto-Absent Marker (hourly): closes each branch's working day
@@ -176,9 +184,22 @@ if (require.main === module || !process.env.VERCEL) {
 			runAutoAbsentMarking().catch((err) =>
 				console.error("[Background Auto-Absent Marker] Error:", err),
 			);
-		setTimeout(markAbsentSoon, 60 * 1000); // after DB warm-up, then hourly
-		setInterval(markAbsentSoon, 60 * 60 * 1000);
+		timeouts.push(setTimeout(markAbsentSoon, 60 * 1000)); // after DB warm-up, then hourly
+		intervals.push(setInterval(markAbsentSoon, 60 * 60 * 1000));
 	});
+
+	const shutdown = (signal: string) => {
+		console.log(`🛑 Received ${signal}. Shutting down gracefully...`);
+		intervals.forEach(clearInterval);
+		timeouts.forEach(clearTimeout);
+		server.close(() => {
+			mongoose.disconnect().finally(() => process.exit(0));
+		});
+		setTimeout(() => process.exit(1), 10000).unref();
+	};
+
+	process.on("SIGTERM", () => shutdown("SIGTERM"));
+	process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 export default app;

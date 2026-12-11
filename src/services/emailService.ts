@@ -60,7 +60,7 @@ export async function sendAssignmentEmail(options: SendAssignmentEmailOptions): 
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; padding: 24px; borderRadius: 16px;">
       <div style="border-bottom: 2px solid #06b6d4; padding-bottom: 12px; margin-bottom: 20px;">
         <h2 style="color: #38bdf8; margin: 0; font-size: 20px;">🔔 RFQ Assigned to You</h2>
-        <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0 0;">Encon Command Center Notification</p>
+        <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0 0;">Encon Core Notification</p>
       </div>
 
       <p style="font-size: 14px; color: #e2e8f0;">Hello <strong>${assigneeName}</strong>,</p>
@@ -108,7 +108,7 @@ export async function sendAssignmentEmail(options: SendAssignmentEmailOptions): 
   try {
     const transporter = createTransporter(config);
     const info = await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toEmail,
       subject: subject,
       html: htmlContent,
@@ -146,21 +146,21 @@ export async function sendWelcomeUserEmail(options: SendWelcomeEmailOptions): Pr
     return false;
   }
 
-  const subject = `[ENCON Command Center] Your Account Has Been Created`;
+  const subject = `[Encon Core] Your Account Has Been Created`;
 
   const portalUrl = (process.env.FRONTEND_URL || 'https://dashboard.encon.in').split(',')[0].trim() || 'https://dashboard.encon.in';
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; padding: 24px; border-radius: 16px;">
       <div style="border-bottom: 2px solid #06b6d4; padding-bottom: 12px; margin-bottom: 20px;">
-        <h2 style="color: #38bdf8; margin: 0; font-size: 20px;">🎉 Welcome to ENCON Command Center</h2>
+        <h2 style="color: #38bdf8; margin: 0; font-size: 20px;">🎉 Welcome to Encon Core</h2>
         <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0 0;">Official Staff Account Notification</p>
       </div>
 
       <p style="font-size: 14px; color: #e2e8f0;">Hello <strong>${userName}</strong>,</p>
 
       <p style="font-size: 14px; color: #cbd5e1;">
-        Your account on the <strong>ENCON Command Center Portal</strong> has been created by <strong>${createdByAdminEmail}</strong>.
+        Your account on the <strong>Encon Core Portal</strong> has been created by <strong>${createdByAdminEmail}</strong>.
       </p>
 
       <div style="background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin: 20px 0;">
@@ -208,7 +208,7 @@ export async function sendWelcomeUserEmail(options: SendWelcomeEmailOptions): Pr
   try {
     const transporter = createTransporter(config);
     const info = await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toEmail,
       subject: subject,
       html: htmlContent,
@@ -297,7 +297,7 @@ export async function sendCostingApprovedEmail(options: SendCostingApprovedEmail
       </div>
 
       <div style="border-top: 1px solid #334155; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #64748b; text-align: center;">
-        Automated notification from Encon Command Center.
+        Automated notification from Encon Core.
       </div>
     </div>
   `;
@@ -305,7 +305,7 @@ export async function sendCostingApprovedEmail(options: SendCostingApprovedEmail
   try {
     const transporter = createTransporter(config);
     await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toEmail,
       subject,
       html: htmlContent,
@@ -410,7 +410,7 @@ export async function sendRfqReviewRequiredEmail(options: SendRfqReviewRequiredE
       }
 
       <div style="border-top: 1px solid #334155; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #64748b; text-align: center;">
-        Automated review request from Encon Command Center.
+        Automated review request from Encon Core.
       </div>
     </div>
   `;
@@ -418,7 +418,7 @@ export async function sendRfqReviewRequiredEmail(options: SendRfqReviewRequiredE
   try {
     const transporter = createTransporter(config);
     await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toEmail,
       subject,
       html: htmlContent,
@@ -501,7 +501,7 @@ export async function sendTatExpiredReminderEmail(options: SendTatExpiredReminde
       </div>
 
       <div style="border-top: 1px solid #334155; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #64748b; text-align: center;">
-        Automated TAT alert from Encon Command Center.
+        Automated TAT alert from Encon Core.
       </div>
     </div>
   `;
@@ -509,7 +509,7 @@ export async function sendTatExpiredReminderEmail(options: SendTatExpiredReminde
   try {
     const transporter = createTransporter(config);
     await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toEmail,
       subject,
       html: htmlContent,
@@ -557,7 +557,7 @@ export async function sendSalesPostOfferFollowupReminderEmail(options: SendSales
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #0f172a; color: #f8fafc; padding: 24px; border-radius: 16px;">
       <div style="border-bottom: 2px solid #06b6d4; padding-bottom: 12px; margin-bottom: 20px;">
         <h2 style="color: #38bdf8; margin: 0; font-size: 20px;">📞 Client Follow-up Reminder for Sales</h2>
-        <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0 0;">Encon Command Center Automated Reminder</p>
+        <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0 0;">Encon Core Automated Reminder</p>
       </div>
 
       <p style="font-size: 14px; color: #e2e8f0;">Hello <strong>${salesPersonName || 'Sales Lead'}</strong>,</p>
@@ -603,7 +603,7 @@ export async function sendSalesPostOfferFollowupReminderEmail(options: SendSales
       </div>
 
       <div style="border-top: 1px solid #334155; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #64748b; text-align: center;">
-        Automated reminder from Encon Command Center.
+        Automated reminder from Encon Core.
       </div>
     </div>
   `;
@@ -611,7 +611,7 @@ export async function sendSalesPostOfferFollowupReminderEmail(options: SendSales
   try {
     const transporter = createTransporter(config);
     await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toSalesEmail,
       subject,
       html: htmlContent,
@@ -714,7 +714,7 @@ export async function sendTechnicalFollowupAddedEmail(options: SendTechnicalFoll
       </div>
 
       <div style="border-top: 1px solid #334155; padding-top: 16px; margin-top: 24px; font-size: 12px; color: #64748b; text-align: center;">
-        Automated notification from Encon Command Center.
+        Automated notification from Encon Core.
       </div>
     </div>
   `;
@@ -722,7 +722,7 @@ export async function sendTechnicalFollowupAddedEmail(options: SendTechnicalFoll
   try {
     const transporter = createTransporter(config);
     await transporter.sendMail({
-      from: `"ENCON Command Center" <${config.user}>`,
+      from: `"Encon Core" <${config.user}>`,
       to: toSalesEmail,
       subject,
       html: htmlContent,

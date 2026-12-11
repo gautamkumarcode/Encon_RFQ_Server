@@ -1430,17 +1430,7 @@ export class InboxService {
 		let skippedKnown = 0;
 		let skippedNoise = 0;
 
-		const processedDb: any[] = await ProcessedMessage.find()
-			.select("messageId")
-			.lean();
-		const enquiriesDb: any[] = await Enquiry.find({ sourceMessageId: { $ne: "" } })
-			.select("sourceMessageId")
-			.lean();
-
-		const knownIds = new Set<string>([
-			...processedDb.map((p) => p.messageId),
-			...enquiriesDb.map((e) => e.sourceMessageId),
-		]);
+		const knownIds = new Set<string>();
 
 		const imap = new SimpleImapClient(host, port);
 		try {
@@ -1514,6 +1504,24 @@ export class InboxService {
 							seqMids.push({ seq: currentSeq, mid: midMatch[1].trim() });
 							currentSeq = "";
 						}
+					}
+
+					const batchMids = seqMids.map((s) => s.mid).filter(Boolean);
+					if (batchMids.length > 0) {
+						const [processedBatch, enquiriesBatch] = await Promise.all([
+							ProcessedMessage.find({ messageId: { $in: batchMids } })
+								.select("messageId")
+								.lean(),
+							Enquiry.find({ sourceMessageId: { $in: batchMids } })
+								.select("sourceMessageId")
+								.lean(),
+						]);
+						processedBatch.forEach((p: any) => {
+							if (p.messageId) knownIds.add(p.messageId);
+						});
+						enquiriesBatch.forEach((e: any) => {
+							if (e.sourceMessageId) knownIds.add(e.sourceMessageId);
+						});
 					}
 
 					for (const { seq, mid } of seqMids) {

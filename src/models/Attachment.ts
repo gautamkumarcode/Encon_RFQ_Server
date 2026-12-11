@@ -14,7 +14,7 @@ export interface IAttachment extends Document {
 }
 
 const AttachmentSchema = new Schema<IAttachment>({
-  enquiryId: { type: Schema.Types.ObjectId, ref: 'Enquiry', required: true },
+  enquiryId: { type: Schema.Types.ObjectId, ref: 'Enquiry', required: true, index: true },
   filename: { type: String, required: true },
   contentType: { type: String, default: '' },
   size: { type: Number, default: 0 },

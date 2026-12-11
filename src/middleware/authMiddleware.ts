@@ -60,6 +60,14 @@ export function requireRoles(roles: string[]) {
   };
 }
 
+const PERM_CACHE_TTL_MS = 60 * 1000;
+const permissionCache = new Map<string, { perms: Set<string>; expiresAt: number }>();
+
+export function clearPermissionCache(userId?: string) {
+  if (userId) permissionCache.delete(userId);
+  else permissionCache.clear();
+}
+
 export function requirePermission(module: string, action: string) {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
@@ -71,16 +79,32 @@ export function requirePermission(module: string, action: string) {
     }
 
     try {
-      const user = await User.findById(req.user.userId).populate('roleId');
-      if (!user) {
-        return res.status(401).json({ success: false, message: 'User account not found' });
+      const userId = String(req.user.userId);
+      const now = Date.now();
+      let cached = permissionCache.get(userId);
+
+      if (!cached || cached.expiresAt <= now) {
+        const user: any = await User.findById(userId).select('roleId status').lean();
+        if (!user || user.status === 'DISABLED') {
+          permissionCache.delete(userId);
+          return res.status(401).json({ success: false, message: 'User account not found or disabled' });
+        }
+
+        const rolePermissions: any[] = await RolePermission.find({ roleId: user.roleId })
+          .populate('permissionId', 'module action')
+          .lean();
+        const perms = new Set<string>();
+        for (const rp of rolePermissions) {
+          const perm = rp.permissionId;
+          if (perm?.module && perm?.action) {
+            perms.add(`${perm.module}:${perm.action}`);
+          }
+        }
+        cached = { perms, expiresAt: now + PERM_CACHE_TTL_MS };
+        permissionCache.set(userId, cached);
       }
 
-      const rolePermissions = await RolePermission.find({ roleId: user.roleId }).populate('permissionId');
-      const hasPerm = rolePermissions.some((rp: any) => {
-        const perm = rp.permissionId;
-        return perm && perm.module === module && (perm.action === action || perm.action === 'MANAGE');
-      });
+      const hasPerm = cached.perms.has(`${module}:${action}`) || cached.perms.has(`${module}:MANAGE`);
 
       if (!hasPerm) {
         return res.status(403).json({
